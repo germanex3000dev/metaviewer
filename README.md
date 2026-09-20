@@ -1,103 +1,128 @@
 # metaviewer
- 
-A terminal UI (TUI) metadata inspection and editing multitool for Termux, built on top of `exiftool`. Browse your filesystem, inspect metadata, extract GPS coordinates, search across fields, edit or wipe metadata, and export results to JSON or CSV — all from a single curses-based interface.
- 
+
+A terminal UI (TUI) metadata inspection and editing multitool for Termux and Linux, built on top of `exiftool`. Browse your filesystem, inspect metadata, extract GPS coordinates, search and compare, batch-rename, edit or wipe metadata, and export results — all from a single curses-based interface using only the Python standard library.
+
 ## Features
- 
-- **Interactive file browser** — navigate directories with single-select or multi-select modes
-- **Single file inspection** — view metadata for one file at a time
-- **Batch scan** — inspect metadata across multiple manually selected files
-- **Recursive directory scan** — scan every file in a directory tree
-- **GPS extraction** — pull latitude/longitude out of selected files and generate a Google Maps link
-- **Field/value search** — search across all metadata fields and values for a matching term
-- **Export** — write scan results to JSON or a flattened CSV (priority fields only)
-- **Quick-edit and raw editor** — update common fields from a preset list, or write to any arbitrary field
-- **Full metadata eraser** — strip all metadata from selected files in place, with a typed confirmation step
-- **Priority field filtering** — a curated set of the most relevant fields is shown by default, with a toggle to reveal every field exiftool returns
+
+- **Splash screen + animated main menu** — a branded banner with a block **META / VIEWER** logo in a bordered frame and a crimson `metaviewer` bar, then a 14-tool menu navigable by arrows/`j`/`k` or the number keys
+- **Interactive file browser** — type icons and per-kind colors, name filter (`/`), sort cycle (`s`), type filter (`t`), hidden-file toggle (`.`), live metadata preview pane (`p`), multi-select with `SPACE` (marking a directory selects its whole subtree), mark-all (`a`), clear (`d`); the name/type/size/date columns collapse gracefully to a name+size list on narrow terminals
+- **Inspect / Batch / Recursive scan** — view metadata of one file, selected files, or an entire directory tree
+- **Scan by media type** — images, videos, audio, documents, archives, code & config
+- **GPS extraction** — list coordinates, open Google/OpenStreetMap links, copy coordinates, export GPX or KML
+- **Field/value search** — find records whose metadata contains a term
+- **Directory statistics** — a summary report (counts by type, total sizes, biggest files) for a folder tree
+- **Compare two files** — side-by-side diff of their metadata
+- **Find duplicates** — by size + MD5
+- **Export** — JSON / CSV / TXT (CSV & TXT cover priority fields)
+- **Editor** — quick-edit presets, raw field editor, batch set, batch date shift
+- **Template renamer** — batch rename with tokens like `{date}`, `{time}`, `{author}`, `{model}`, `{name}`, `{ext}`
+- **Eraser** — full metadata wipe, or strip a single category (GPS/EXIF/XMP/IPTC), with a typed `WIPE` confirmation
+- **Record viewer** — grouped, colored fields; priority-field toggle (`a`), prev/next (`n`/`p`), maps (`g`), copy GPS (`c`), quick JSON export (`e`)
+- **Theme** — pure black canvas with crimson red (#ff0000) ink and inverse bars, in the spirit of a dark Linux rice; 256-color on capable terminals, safe 8-color fallback
+
 ## Requirements
- 
+
 - Python 3
 - `exiftool` available on `PATH`
 - A terminal that supports `curses` (standard on Termux/Linux; Windows requires `windows-curses`)
+
 ## Installation
- 
+
 Install exiftool through Termux's package manager.
- 
+
 ```
 pkg install exiftool
 ```
- 
+
 Clone the repository.
- 
+
 ```
 git clone https://github.com/germanex3000dev/metaviewer.git
-```
- 
-Move into the project directory.
- 
-```
 cd metaviewer
 ```
- 
-No additional Python packages are required — `metaviewer` only uses the standard library (`curses`, `json`, `os`, `shutil`, `subprocess`, `sys`, `pathlib`, `csv`).
- 
+
+No additional Python packages are required — `metaviewer` only uses the standard library (`curses`, `json`, `os`, `shutil`, `subprocess`, `sys`, `pathlib`, `threading`).
+
 ## Usage
- 
+
 Run with no arguments to start browsing from the current working directory.
- 
+
 ```
 python metaviewer_tui.py
 ```
- 
+
 Run with a path argument to start browsing from a specific directory.
- 
+
 ```
 python metaviewer_tui.py /path/to/start/dir
 ```
- 
-If `exiftool` isn't found on `PATH`, the tool will display an install hint and exit on startup rather than failing partway through a scan.
- 
+
+If `exiftool` isn't found on `PATH`, the tool displays an install hint and exits on startup rather than failing partway through a scan.
+
+## Screens
+
+- **Splash** — a black-on-crimson banner: a full-width `metaviewer` brand bar, a bordered frame holding the block-letter **META** and **VIEWER** logo, and a footer with the exiftool version and starting directory. Any key dismisses it.
+- **Main menu** — the 14 tools with one-line descriptions; press a number to jump straight to an item.
+- **File browser** — navigate/select files; ENTER opens directories, SPACE marks files, arrows scroll. A preview pane (`p`) shows live metadata for the file under the cursor.
+- **Record viewer** — the metadata of the current record grouped by section (File, EXIF, GPS, XMP, IPTC, Video, …); scroll with arrows, hop between records with `n`/`p`.
+- **Reports** — stats, compare, duplicates, GPS hits, and search results reuse the record viewer or a simple report layout.
+
 ## Main Menu
- 
-On launch you're presented with the main menu:
- 
+
 | Option | Description |
 |---|---|
-| Inspect single file | Browse and select one file, view its metadata |
-| Batch scan (multi-select) | Select multiple files, scan them together |
-| Recursive directory scan | Scan every file under a chosen directory, including subdirectories |
-| GPS extraction | Select files and list any GPS coordinates found, with a maps link |
-| Search fields/values | Search selected files' full metadata for a term (matches field names or values) |
-| Export (JSON/CSV) | Select files, scan them, and write results to a JSON or CSV file |
-| Editor (edit metadata fields) | Quick-edit common fields or write to any field on a single file |
-| Eraser (full metadata wipe) | Permanently strip all metadata from selected files |
+| Inspect single file | Browse, select one file, view its metadata |
+| Batch scan | Inspect several selected files |
+| Recursive directory scan | Every file under a folder, including subdirectories |
+| Scan by media type | Images / videos / audio / documents / archives / code & config |
+| GPS extraction | List coordinates, open maps, export GPX/KML |
+| Search fields / values | Find records containing a term |
+| Directory statistics | Summary report of a folder tree |
+| Compare two files | Diff their metadata |
+| Find duplicate files | By size + checksum |
+| Export | JSON / CSV / TXT |
+| Editor | Set fields, batch set, date shift |
+| Rename from metadata | Token-based batch rename |
+| Eraser | Wipe metadata, strip categories |
 | Quit | Exit the program |
- 
-## Navigation & Keybindings
- 
+
+## Keybindings
+
 **Menus**
- 
+
 - `↑`/`↓` or `k`/`j` — move selection
+- `1`–`9` — jump directly to an item
 - `ENTER` — confirm
 - `q` or `ESC` — back / cancel
+
 **File browser**
- 
+
 - `↑`/`↓` or `k`/`j` — move selection
-- `ENTER` — open a directory, or select a file (confirms and returns in single-select mode)
-- `SPACE` — mark/unmark a file (multi-select mode only)
-- `a` — mark every file in the current directory (non-recursive)
-- `q` or `ESC` — confirm with whatever is marked, or cancel if nothing is marked
+- `ENTER` — open a directory (confirms and returns on a file)
+- `SPACE` — mark/unmark a file (a marked directory counts its whole subtree)
+- `a` — mark every file in the current directory
+- `d` — clear all marks
+- `/` — filter by name (type `!` to skip the dialog and filter directly with typed characters)
+- `s` — cycle sort order
+- `t` — filter by media type
+- `.` — toggle hidden files
+- `p` — toggle the metadata preview pane
+- `q` or `ESC` — confirm with what's marked, or cancel if nothing is marked
+
 **Record viewer**
- 
+
 - `↑`/`↓` or `k`/`j` — scroll the current record's fields
-- `n` / `p` — jump to the next/previous file in the result set
-- `a` — toggle between priority fields and all fields
-- `g` — open a Google Maps link for the current record, if GPS data is present
-- `q` or `ESC` — back to the previous menu
+- `n` / `p` — next / previous file in the result set
+- `a` — toggle priority fields / all fields
+- `g` / `m` — open Google Maps or OpenStreetMap for GPS coordinates
+- `c` — copy GPS coordinates to the clipboard
+- `e` — quick-export the record as JSON
+- `q` or `ESC` — back
+
 ## Priority Fields
- 
-By default, only a curated subset of fields is displayed to keep the view readable:
- 
+
+By default only a curated subset of fields is shown to keep the view readable:
+
 ```
 FileName, FileType, FileSize, FileModifyDate, MIMEType,
 ImageWidth, ImageHeight, Make, Model, Software,
@@ -106,49 +131,57 @@ GPSLatitude, GPSLongitude, GPSPosition, GPSAltitude,
 Author, Creator, Producer, Title, Subject,
 Duration, AudioBitrate, VideoCodec
 ```
- 
-Press `a` in the record viewer to toggle full-field display, which shows everything exiftool reports for the file.
- 
+
+Press `a` in the record viewer to toggle full-field display.
+
 ## Editing Metadata
- 
-The **Editor** operates on a single selected file at a time and offers two modes:
- 
-- **Quick-edit common fields** — choose from a preset list: `DateTimeOriginal`, `CreateDate`, `Author`, `Artist`, `Title`, `Subject`, `Copyright`, `GPSLatitude`, `GPSLongitude`
+
+The **Editor** offers four modes:
+
+- **Quick-edit** — pick `DateTimeOriginal`, `CreateDate`, `Author`, `Artist`, `Title`, `Subject`, `Copyright`, `GPSLatitude` or `GPSLongitude` and type a new value
 - **Raw field editor** — type any exiftool field name and set its value directly
-Leaving a value blank when prompted clears that field. Not every field applies to every file type; exiftool will report a per-field error if a write isn't applicable, and that error is shown back to you rather than failing silently.
- 
-Writes use `exiftool -overwrite_original`, meaning the original file is modified in place with no backup.
- 
+- **Batch set** — set one field on many selected files at once
+- **Batch date shift** — shift all dates of selected files by an offset such as `1:00:00` or `-3d`
+
+Leaving a value blank when prompted clears that field. Writes use `exiftool -overwrite_original` (in place, no backup).
+
+## Rename from Metadata
+
+The renamer applies a token template to every selected file, skipping files whose template resolves to a name that already exists:
+
+| Token | Meaning |
+|---|---|
+| `{date}` | value of `CreateDate` or `DateTimeOriginal` (`YYYYMMDDHHMMSS`) |
+| `{time}` | just the `HHMMSS` portion |
+| `{author}` | `Author`, `Artist` or `Creator` |
+| `{model}` | camera `Model` |
+| `{name}` | original file stem |
+| `{ext}` | original extension |
+
+Example: `{date}_{author}_{name}` → `20240501120000_Germanex3000_photo1.jpg`
+
 ## Metadata Eraser
- 
-The **Eraser** permanently strips **all** metadata from every selected file using `exiftool -all= -overwrite_original`.
- 
-Before anything is wiped, you'll see the full list of files that were selected and must type `WIPE` exactly to proceed. Any other input cancels the operation with no changes made. Because this uses `-overwrite_original`, there is no backup and the action cannot be undone — make sure you have copies of anything you care about before confirming.
- 
-Results are reported per file as `[OK]` or `[FAIL]` after the wipe completes.
- 
+
+The **Eraser** either wipes all metadata from the selected files (`-all=`) or strips one category (GPS / EXIF / XMP / IPTC). You must type `WIPE` to confirm; any other input cancels. Results are reported per file as `[OK]` or `[FAIL]`.
+
 ## Export
- 
-Export scans the currently selected files and writes the results in one of two formats:
- 
-- **JSON** — the full raw exiftool output for all selected files, indented for readability
-- **CSV** — a flattened table restricted to `SourceFile` plus the priority fields listed above; any field missing for a given file is left blank
-You'll be prompted for an output filename, and the file is written to the directory you launched `metaviewer` from.
- 
+
+- **JSON** — the full raw exiftool output for all selected files
+- **CSV / TXT** — a flattened table of the priority fields listed above
+
+You're prompted for an output filename; the file is written to the directory you launched `metaviewer` from.
+
 ## GPS Extraction
- 
-Scans selected files for `GPSLatitude` and `GPSLongitude`, listing every file where both are present alongside a ready-to-open Google Maps link (also available via the `g` key in the record viewer when viewing a single record with GPS data).
- 
-## Search
- 
-Runs a full-field scan (not limited to priority fields) across selected files, then filters for records where the search term appears in either a field name or a field value (case-insensitive). Matching records are shown in the record viewer with full fields visible.
- 
+
+Scans the selected files for `GPSLatitude` / `GPSLongitude`, lists every hit with a maps link, and lets you export the coordinates as GPX or KML for use in mapping apps. The `g` and `m` keys open maps directly in the record viewer, and `c` copies coordinates — `termux-open-url` is used on Android so links open in the default browser.
+
 ## Notes & Limitations
- 
-- The eraser and editor both write with `-overwrite_original`; there is no undo and no backup file is created
-- Curses rendering is clipped to the current terminal size — very small terminal windows will truncate long lines and long file lists
-- GPS links are generated as plain text for manual copying; the tool does not open a browser automatically
-- Field writes are attempted with exiftool's default field-name resolution; ambiguous or unsupported field names for a given file type will return an error message rather than partially applying
+
+- The eraser and editor both write with `-overwrite_original`; there is no undo and no backup is created
+- Curses rendering is clipped to the terminal size — very small terminals will truncate long lines
+- Field writes use exiftool's default field-name resolution; ambiguous or unsupported names return an error message rather than applying partially
+- On 256-color terminals a dark crimson-on-black theme is used (pure black background, `#ff0000` ink, inverted black-on-red bars and selections); otherwise the tool falls back to a safe red/black 8-color palette
+
 ## Author
- 
+
 Built by **Germanex3000** ([germanex3000dev](https://github.com/germanex3000dev)).
